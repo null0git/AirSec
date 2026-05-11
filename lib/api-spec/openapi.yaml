@@ -3,20 +3,42 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Nexora WiFi Security Platform API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: adapters
+    description: WiFi adapter management
+  - name: networks
+    description: Discovered wireless networks
+  - name: clients
+    description: Tracked wireless clients/devices
+  - name: packets
+    description: Packet capture and inspection
+  - name: events
+    description: Real-time event timeline
+  - name: attacks
+    description: Security testing attack modules
+  - name: alerts
+    description: Alert and notification engine
+  - name: sessions
+    description: Capture sessions
+  - name: reports
+    description: Report generation
+  - name: system
+    description: System health and status
+  - name: scan
+    description: Scan control
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +46,511 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ── Scan Control ──────────────────────────────────────────────────────────────
+  /scan/start:
+    post:
+      operationId: startScan
+      tags: [scan]
+      summary: Start wireless scan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ScanStartInput"
+      responses:
+        "200":
+          description: Scan started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanStatus"
+
+  /scan/stop:
+    post:
+      operationId: stopScan
+      tags: [scan]
+      summary: Stop wireless scan
+      responses:
+        "200":
+          description: Scan stopped
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanStatus"
+
+  /scan/status:
+    get:
+      operationId: getScanStatus
+      tags: [scan]
+      summary: Get current scan status
+      responses:
+        "200":
+          description: Current scan status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScanStatus"
+
+  # ── WiFi Adapters ─────────────────────────────────────────────────────────────
+  /adapters:
+    get:
+      operationId: listAdapters
+      tags: [adapters]
+      summary: List all WiFi adapters
+      responses:
+        "200":
+          description: List of adapters
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Adapter"
+
+  /adapters/{adapterId}/monitor:
+    post:
+      operationId: setMonitorMode
+      tags: [adapters]
+      summary: Enable or disable monitor mode on adapter
+      parameters:
+        - name: adapterId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MonitorModeInput"
+      responses:
+        "200":
+          description: Monitor mode updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Adapter"
+
+  /adapters/{adapterId}/channel:
+    post:
+      operationId: setChannel
+      tags: [adapters]
+      summary: Set adapter channel
+      parameters:
+        - name: adapterId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChannelInput"
+      responses:
+        "200":
+          description: Channel updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Adapter"
+
+  # ── Networks ──────────────────────────────────────────────────────────────────
+  /networks:
+    get:
+      operationId: listNetworks
+      tags: [networks]
+      summary: List all discovered networks
+      responses:
+        "200":
+          description: List of networks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Network"
+
+  /networks/{bssid}:
+    get:
+      operationId: getNetwork
+      tags: [networks]
+      summary: Get a specific network by BSSID
+      parameters:
+        - name: bssid
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Network details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Network"
+
+  /networks/summary:
+    get:
+      operationId: getNetworksSummary
+      tags: [networks]
+      summary: Get network environment summary stats
+      responses:
+        "200":
+          description: Summary stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NetworksSummary"
+
+  /networks/channel-utilization:
+    get:
+      operationId: getChannelUtilization
+      tags: [networks]
+      summary: Get channel utilization data
+      responses:
+        "200":
+          description: Channel utilization per channel
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChannelUtilization"
+
+  # ── Clients ───────────────────────────────────────────────────────────────────
+  /clients:
+    get:
+      operationId: listClients
+      tags: [clients]
+      summary: List all tracked clients/devices
+      responses:
+        "200":
+          description: List of clients
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Client"
+
+  /clients/{mac}:
+    get:
+      operationId: getClient
+      tags: [clients]
+      summary: Get a specific client by MAC address
+      parameters:
+        - name: mac
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Client details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Client"
+
+  # ── Packets ───────────────────────────────────────────────────────────────────
+  /packets:
+    get:
+      operationId: listPackets
+      tags: [packets]
+      summary: List captured packets with optional filtering
+      parameters:
+        - name: type
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+        - name: bssid
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of packets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Packet"
+
+  /packets/stats:
+    get:
+      operationId: getPacketStats
+      tags: [packets]
+      summary: Get packet type distribution stats
+      responses:
+        "200":
+          description: Packet stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PacketStats"
+
+  # ── Events ────────────────────────────────────────────────────────────────────
+  /events:
+    get:
+      operationId: listEvents
+      tags: [events]
+      summary: List timeline events
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+        - name: type
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WifiEvent"
+
+  # ── Alerts ────────────────────────────────────────────────────────────────────
+  /alerts:
+    get:
+      operationId: listAlerts
+      tags: [alerts]
+      summary: List all alerts
+      responses:
+        "200":
+          description: List of alerts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Alert"
+
+  /alerts/{alertId}/dismiss:
+    post:
+      operationId: dismissAlert
+      tags: [alerts]
+      summary: Dismiss an alert
+      parameters:
+        - name: alertId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Alert dismissed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Alert"
+
+  # ── Attacks ───────────────────────────────────────────────────────────────────
+  /attacks:
+    get:
+      operationId: listAttacks
+      tags: [attacks]
+      summary: List all available attack modules
+      responses:
+        "200":
+          description: List of attack modules
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AttackModule"
+
+  /attacks/{attackId}/launch:
+    post:
+      operationId: launchAttack
+      tags: [attacks]
+      summary: Launch an attack module
+      parameters:
+        - name: attackId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AttackLaunchInput"
+      responses:
+        "200":
+          description: Attack launched
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttackResult"
+
+  /attacks/{attackId}/stop:
+    post:
+      operationId: stopAttack
+      tags: [attacks]
+      summary: Stop a running attack
+      parameters:
+        - name: attackId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Attack stopped
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttackResult"
+
+  /attacks/active:
+    get:
+      operationId: getActiveAttacks
+      tags: [attacks]
+      summary: Get currently running attacks
+      responses:
+        "200":
+          description: Active attacks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AttackResult"
+
+  # ── Security Posture ──────────────────────────────────────────────────────────
+  /security/posture:
+    get:
+      operationId: getSecurityPosture
+      tags: [networks]
+      summary: Get overall wireless security posture evaluation
+      responses:
+        "200":
+          description: Security posture
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SecurityPosture"
+
+  # ── Sessions ──────────────────────────────────────────────────────────────────
+  /sessions:
+    get:
+      operationId: listSessions
+      tags: [sessions]
+      summary: List capture sessions
+      responses:
+        "200":
+          description: List of sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CaptureSession"
+
+  /sessions/{sessionId}:
+    get:
+      operationId: getSession
+      tags: [sessions]
+      summary: Get a capture session
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Session details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaptureSession"
+
+  # ── Reports ───────────────────────────────────────────────────────────────────
+  /reports:
+    get:
+      operationId: listReports
+      tags: [reports]
+      summary: List generated reports
+      responses:
+        "200":
+          description: List of reports
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Report"
+
+    post:
+      operationId: generateReport
+      tags: [reports]
+      summary: Generate a new report
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReportInput"
+      responses:
+        "201":
+          description: Report generated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Report"
+
+  /reports/{reportId}:
+    get:
+      operationId: getReport
+      tags: [reports]
+      summary: Get a report
+      parameters:
+        - name: reportId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Report details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Report"
+
+  # ── System ────────────────────────────────────────────────────────────────────
+  /system/health:
+    get:
+      operationId: getSystemHealth
+      tags: [system]
+      summary: Get system health metrics
+      responses:
+        "200":
+          description: System health
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SystemHealth"
+
+# ── Schemas ────────────────────────────────────────────────────────────────────
 components:
   schemas:
     HealthStatus:
@@ -34,3 +561,651 @@ components:
       required:
         - status
 
+    ScanStartInput:
+      type: object
+      properties:
+        adapterId:
+          type: string
+        channelHop:
+          type: boolean
+        channels:
+          type: array
+          items:
+            type: integer
+      required:
+        - adapterId
+
+    ScanStatus:
+      type: object
+      properties:
+        running:
+          type: boolean
+        adapterId:
+          type: ["string", "null"]
+        startedAt:
+          type: ["string", "null"]
+        networksFound:
+          type: integer
+        clientsFound:
+          type: integer
+        packetsCapture:
+          type: integer
+        elapsedSeconds:
+          type: integer
+      required:
+        - running
+        - adapterId
+        - startedAt
+        - networksFound
+        - clientsFound
+        - packetsCapture
+        - elapsedSeconds
+
+    Adapter:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        macAddress:
+          type: string
+        monitorMode:
+          type: boolean
+        currentChannel:
+          type: integer
+        supportedChannels:
+          type: array
+          items:
+            type: integer
+        status:
+          type: string
+          enum: [available, in_use, error, unavailable]
+        driver:
+          type: string
+      required:
+        - id
+        - name
+        - macAddress
+        - monitorMode
+        - currentChannel
+        - supportedChannels
+        - status
+
+    MonitorModeInput:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+      required:
+        - enabled
+
+    ChannelInput:
+      type: object
+      properties:
+        channel:
+          type: integer
+      required:
+        - channel
+
+    Network:
+      type: object
+      properties:
+        bssid:
+          type: string
+        ssid:
+          type: string
+        channel:
+          type: integer
+        frequency:
+          type: number
+        rssi:
+          type: integer
+        encryption:
+          type: string
+          enum: [OPEN, WEP, WPA, WPA2, WPA3, WPA2_WPA3, UNKNOWN]
+        hidden:
+          type: boolean
+        vendor:
+          type: string
+        clientCount:
+          type: integer
+        firstSeen:
+          type: string
+        lastSeen:
+          type: string
+        beaconCount:
+          type: integer
+        wpsEnabled:
+          type: boolean
+        band:
+          type: string
+          enum: ["2.4GHz", "5GHz", "6GHz", "Unknown"]
+        securityScore:
+          type: integer
+      required:
+        - bssid
+        - ssid
+        - channel
+        - rssi
+        - encryption
+        - hidden
+        - clientCount
+        - firstSeen
+        - lastSeen
+        - beaconCount
+        - wpsEnabled
+        - band
+        - securityScore
+
+    NetworksSummary:
+      type: object
+      properties:
+        total:
+          type: integer
+        open:
+          type: integer
+        wpa2:
+          type: integer
+        wpa3:
+          type: integer
+        hidden:
+          type: integer
+        wpsEnabled:
+          type: integer
+        band24:
+          type: integer
+        band5:
+          type: integer
+        avgRssi:
+          type: integer
+        riskScore:
+          type: integer
+      required:
+        - total
+        - open
+        - wpa2
+        - wpa3
+        - hidden
+        - wpsEnabled
+        - band24
+        - band5
+        - avgRssi
+        - riskScore
+
+    ChannelUtilization:
+      type: object
+      properties:
+        channel:
+          type: integer
+        utilization:
+          type: integer
+        networkCount:
+          type: integer
+        band:
+          type: string
+      required:
+        - channel
+        - utilization
+        - networkCount
+        - band
+
+    Client:
+      type: object
+      properties:
+        mac:
+          type: string
+        vendor:
+          type: string
+        associatedBssid:
+          type: ["string", "null"]
+        associatedSsid:
+          type: ["string", "null"]
+        rssi:
+          type: integer
+        firstSeen:
+          type: string
+        lastSeen:
+          type: string
+        probeRequests:
+          type: array
+          items:
+            type: string
+        packetCount:
+          type: integer
+        dataRate:
+          type: number
+        status:
+          type: string
+          enum: [associated, probing, idle, unknown]
+      required:
+        - mac
+        - vendor
+        - associatedBssid
+        - associatedSsid
+        - rssi
+        - firstSeen
+        - lastSeen
+        - probeRequests
+        - packetCount
+        - dataRate
+        - status
+
+    Packet:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [beacon, probe_req, probe_resp, auth, assoc_req, assoc_resp, deauth, disassoc, data, management, control, eapol]
+        subtype:
+          type: string
+        srcMac:
+          type: string
+        dstMac:
+          type: string
+        bssid:
+          type: string
+        ssid:
+          type: ["string", "null"]
+        channel:
+          type: integer
+        rssi:
+          type: integer
+        size:
+          type: integer
+        timestamp:
+          type: string
+        flags:
+          type: array
+          items:
+            type: string
+        encrypted:
+          type: boolean
+      required:
+        - id
+        - type
+        - srcMac
+        - dstMac
+        - bssid
+        - channel
+        - rssi
+        - size
+        - timestamp
+        - flags
+        - encrypted
+
+    PacketStats:
+      type: object
+      properties:
+        total:
+          type: integer
+        beacon:
+          type: integer
+        probe_req:
+          type: integer
+        probe_resp:
+          type: integer
+        auth:
+          type: integer
+        assoc_req:
+          type: integer
+        data:
+          type: integer
+        management:
+          type: integer
+        eapol:
+          type: integer
+        deauth:
+          type: integer
+        perSecond:
+          type: number
+      required:
+        - total
+        - beacon
+        - probe_req
+        - probe_resp
+        - auth
+        - assoc_req
+        - data
+        - management
+        - eapol
+        - deauth
+        - perSecond
+
+    WifiEvent:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+        severity:
+          type: string
+          enum: [info, warning, critical]
+        message:
+          type: string
+        details:
+          type: object
+          additionalProperties: true
+        bssid:
+          type: ["string", "null"]
+        mac:
+          type: ["string", "null"]
+        timestamp:
+          type: string
+      required:
+        - id
+        - type
+        - severity
+        - message
+        - timestamp
+
+    Alert:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+        severity:
+          type: string
+          enum: [low, medium, high, critical]
+        title:
+          type: string
+        description:
+          type: string
+        bssid:
+          type: ["string", "null"]
+        mac:
+          type: ["string", "null"]
+        dismissed:
+          type: boolean
+        timestamp:
+          type: string
+      required:
+        - id
+        - type
+        - severity
+        - title
+        - description
+        - dismissed
+        - timestamp
+
+    AttackModule:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+        description:
+          type: string
+        riskLevel:
+          type: string
+          enum: [low, medium, high, critical]
+        requiresMonitorMode:
+          type: boolean
+        parameters:
+          type: array
+          items:
+            $ref: "#/components/schemas/AttackParam"
+        status:
+          type: string
+          enum: [idle, running, completed, error]
+      required:
+        - id
+        - name
+        - category
+        - description
+        - riskLevel
+        - requiresMonitorMode
+        - parameters
+        - status
+
+    AttackParam:
+      type: object
+      properties:
+        name:
+          type: string
+        label:
+          type: string
+        type:
+          type: string
+          enum: [string, integer, boolean, select]
+        required:
+          type: boolean
+        default:
+          type: ["string", "null"]
+        options:
+          type: array
+          items:
+            type: string
+      required:
+        - name
+        - label
+        - type
+        - required
+
+    AttackLaunchInput:
+      type: object
+      properties:
+        targetBssid:
+          type: ["string", "null"]
+        targetMac:
+          type: ["string", "null"]
+        parameters:
+          type: object
+          additionalProperties: true
+      required:
+        - parameters
+
+    AttackResult:
+      type: object
+      properties:
+        attackId:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+          enum: [idle, running, completed, error]
+        startedAt:
+          type: ["string", "null"]
+        stoppedAt:
+          type: ["string", "null"]
+        targetBssid:
+          type: ["string", "null"]
+        targetMac:
+          type: ["string", "null"]
+        output:
+          type: array
+          items:
+            type: string
+        result:
+          type: ["string", "null"]
+      required:
+        - attackId
+        - name
+        - status
+        - output
+
+    SecurityPosture:
+      type: object
+      properties:
+        overallScore:
+          type: integer
+        grade:
+          type: string
+        openNetworks:
+          type: array
+          items:
+            type: string
+        weakEncryption:
+          type: array
+          items:
+            type: string
+        wpsEnabled:
+          type: array
+          items:
+            type: string
+        hiddenSsids:
+          type: array
+          items:
+            type: string
+        riskItems:
+          type: array
+          items:
+            $ref: "#/components/schemas/RiskItem"
+      required:
+        - overallScore
+        - grade
+        - openNetworks
+        - weakEncryption
+        - wpsEnabled
+        - hiddenSsids
+        - riskItems
+
+    RiskItem:
+      type: object
+      properties:
+        id:
+          type: string
+        severity:
+          type: string
+          enum: [low, medium, high, critical]
+        title:
+          type: string
+        description:
+          type: string
+        affectedBssids:
+          type: array
+          items:
+            type: string
+        recommendation:
+          type: string
+      required:
+        - id
+        - severity
+        - title
+        - description
+        - affectedBssids
+        - recommendation
+
+    CaptureSession:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        adapterId:
+          type: string
+        startedAt:
+          type: string
+        stoppedAt:
+          type: ["string", "null"]
+        duration:
+          type: integer
+        packetCount:
+          type: integer
+        networkCount:
+          type: integer
+        clientCount:
+          type: integer
+        status:
+          type: string
+          enum: [active, completed, error]
+      required:
+        - id
+        - name
+        - adapterId
+        - startedAt
+        - duration
+        - packetCount
+        - networkCount
+        - clientCount
+        - status
+
+    Report:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        type:
+          type: string
+          enum: [summary, rf_analysis, device_inventory, channel_utilization, security_assessment]
+        format:
+          type: string
+          enum: [json, csv, pdf]
+        createdAt:
+          type: string
+        size:
+          type: integer
+        status:
+          type: string
+          enum: [generating, ready, error]
+        downloadUrl:
+          type: ["string", "null"]
+      required:
+        - id
+        - title
+        - type
+        - format
+        - createdAt
+        - status
+
+    ReportInput:
+      type: object
+      properties:
+        title:
+          type: string
+        type:
+          type: string
+          enum: [summary, rf_analysis, device_inventory, channel_utilization, security_assessment]
+        format:
+          type: string
+          enum: [json, csv, pdf]
+      required:
+        - title
+        - type
+        - format
+
+    SystemHealth:
+      type: object
+      properties:
+        cpuPercent:
+          type: number
+        memoryPercent:
+          type: number
+        memoryUsedMb:
+          type: number
+        captureStable:
+          type: boolean
+        packetsPerSecond:
+          type: number
+        droppedPackets:
+          type: integer
+        uptime:
+          type: integer
+        adapterCount:
+          type: integer
+        activeAdapters:
+          type: integer
+      required:
+        - cpuPercent
+        - memoryPercent
+        - memoryUsedMb
+        - captureStable
+        - packetsPerSecond
+        - droppedPackets
+        - uptime
+        - adapterCount
+        - activeAdapters
