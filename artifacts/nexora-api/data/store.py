@@ -13,6 +13,7 @@ _lock = threading.Lock()
 scan_running = False
 scan_adapter_id: str | None = None
 scan_started_at: float | None = None
+scan_pin_channel: int | None = None
 capture_mode: str = "none"  # "real" | "none"
 
 # ── Core wireless data ────────────────────────────────────────────────────────
@@ -130,8 +131,11 @@ def get_scan_status() -> dict:
             "running": scan_running,
             "adapterId": scan_adapter_id,
             "startedAt": scan_started_at,
+            "channel": scan_pin_channel,
+            "channelHopping": scan_pin_channel is None and scan_running,
             "networksFound": len(networks),
             "clientsFound": len(clients),
             "packetsCapture": packet_counts["total"],
+            "packetsPerSecond": round(packets_per_second, 1),
             "elapsedSeconds": elapsed,
         }

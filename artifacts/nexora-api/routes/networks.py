@@ -1,5 +1,11 @@
-from flask import Blueprint, jsonify
+"""
+Network discovery routes.
+Includes per-network pentest launch endpoint.
+"""
+
+from flask import Blueprint, request, jsonify, current_app
 import data.store as store
+import modules.cracking as cracking_mod
 
 networks_bp = Blueprint("networks", __name__)
 
@@ -65,7 +71,49 @@ def channel_utilization():
 @networks_bp.route("/api/networks/<bssid>", methods=["GET"])
 def get_network(bssid):
     with store.lock():
-        net = store.networks.get(bssid)
+        net = store.networks.get(bssid.lower())
     if not net:
         return jsonify({"error": "Network not found"}), 404
     return jsonify(net)
+
+
+@networks_bp.route("/api/networks/<bssid>/pentest", methods=["POST"])
+def pentest_network(bssid):
+    """
+    Launch an automated pentest against a specific network.
+    Selects the best attack method based on the network's encryption and WPS status.
+    """
+    body = request.get_json(force=True) or {}
+    method = body.get("method", "auto")       # auto|pmkid|handshake|wep|wps
+    channel = body.get("channel")              # None = use network's channel or hop
+    wordlist = body.get("wordlist")
+
+    with store.lock():
+        net = store.networks.get(bssid.lower())
+
+    if not net:
+        return jsonify({"error": f"Network {bssid} not found in scan data. Make sure a scan is running."}), 404
+
+    ssid = net.get("ssid", "")
+    encryption = net.get("encryption", "WPA2")
+    wps_enabled = net.get("wpsEnabled", False)
+
+    # Auto-determine method if not specified
+    if method == "auto":
+        enc = encryption.upper()
+        if enc == "WEP":
+            method = "wep"
+        elif wps_enabled:
+            method = "wps"
+        elif enc in ("WPA", "WPA2", "WPA2_WPA3"):
+            method = "auto"  # will try PMKID first then handshake
+        else:
+            method = "handshake"
+
+    # Use the network's channel if not explicitly specified
+    if channel is None and net.get("channel"):
+        channel = net["channel"]
+
+    socketio = current_app.extensions.get("socketio")
+    job = cracking_mod.start_crack_job(bssid.lower(), ssid, method, channel, wordlist, socketio)
+    return jsonify(job)

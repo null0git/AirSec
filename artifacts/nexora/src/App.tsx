@@ -9,6 +9,7 @@ import Networks from "@/pages/networks";
 import Clients from "@/pages/clients";
 import Packets from "@/pages/packets";
 import Attacks from "@/pages/attacks";
+import Crack from "@/pages/crack";
 import Security from "@/pages/security";
 import Events from "@/pages/events";
 import Alerts from "@/pages/alerts";
@@ -34,6 +35,7 @@ function Router() {
         <Route path="/clients" component={Clients} />
         <Route path="/packets" component={Packets} />
         <Route path="/attacks" component={Attacks} />
+        <Route path="/crack" component={Crack} />
         <Route path="/security" component={Security} />
         <Route path="/events" component={Events} />
         <Route path="/alerts" component={Alerts} />

@@ -25,6 +25,7 @@ from routes.security import security_bp
 from routes.sessions import sessions_bp
 from routes.reports import reports_bp
 from routes.system import system_bp
+from routes.crack import crack_bp
 
 
 def create_app():
@@ -49,7 +50,7 @@ def create_app():
     for bp in [
         scan_bp, adapters_bp, networks_bp, clients_bp, packets_bp,
         events_bp, alerts_bp, attacks_bp, security_bp, sessions_bp,
-        reports_bp, system_bp,
+        reports_bp, system_bp, crack_bp,
     ]:
         app.register_blueprint(bp)
 
